@@ -31,6 +31,7 @@ const (
 
 // This block represents the list of errors that could be raised when using the webhook package.
 var (
+	ErrWebhookEmptyPayload     = errors.New("webhook payload must not be empty")
 	ErrWebhookEmptySecret      = errors.New("webhook secret must not be empty")
 	ErrWebhookInvalidHeader    = errors.New("webhook has invalid Stripe-Signature header")
 	ErrWebhookNoValidSignature = errors.New("webhook had no valid signature")
@@ -107,9 +108,10 @@ func ConstructEventWithoutVerification(payload []byte, opts ...WebhookOption) (E
 }
 
 // ValidatePayload verifies the authenticity (and recency) of a webhook,
-// returning an error if there's a mismatch. Useful for quickly validating
-// incoming webhooks before storing them for later processing (at which time
-// you can use the *WithoutVerification functions for parsing).
+// returning an error if there's a mismatch. Returns [ErrWebhookEmptyPayload]
+// if payload is empty. Useful for quickly validating incoming webhooks before
+// storing them for later processing (at which time you can use the
+// *WithoutVerification functions for parsing).
 func ValidatePayload(payload []byte, header string, secret string, opts ...WebhookOption) error {
 	cfg := webhookConfig{
 		Tolerance: WebhookDefaultTolerance,
@@ -288,6 +290,13 @@ func parseSignatureHeader(header string) (*signedHeader, error) {
 }
 
 func validatePayload(payload []byte, sigHeader string, secret string, cfg webhookConfig) error {
+	// Stripe always sends a JSON body, so an empty payload means the caller lost
+	// it, typically because middleware already consumed r.Body. Verifying it
+	// would report a signature mismatch and send them to check the signing
+	// secret instead.
+	if len(payload) == 0 {
+		return ErrWebhookEmptyPayload
+	}
 
 	header, err := parseSignatureHeader(sigHeader)
 	if err != nil {

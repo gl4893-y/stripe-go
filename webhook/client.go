@@ -36,6 +36,7 @@ var (
 	ErrNotSigned        = stripe.ErrWebhookNotSigned
 	ErrTooOld           = stripe.ErrWebhookTooOld
 	ErrEmptySecret      = stripe.ErrWebhookEmptySecret
+	ErrEmptyPayload     = stripe.ErrWebhookEmptyPayload
 )
 
 //

@@ -395,6 +395,44 @@ func TestConstructEvent_EmptySecret(t *testing.T) {
 	}
 }
 
+// An empty payload is always a lost request body, never a signing problem, so
+// it is rejected even when the signature over it is valid. Verification is
+// delegated to the root stripe package, so this also covers that the delegation
+// is wired up.
+func TestValidatePayload_EmptyPayload(t *testing.T) {
+	for name, payload := range map[string][]byte{
+		"nil":   nil,
+		"empty": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newSignedPayload(func(p *SignedPayload) {
+				p.Payload = payload
+			})
+			err := ValidatePayloadIgnoringTolerance(payload, p.Header, p.Secret)
+			if err != ErrEmptyPayload {
+				t.Errorf("expected ErrEmptyPayload for empty payload, got: %v", err)
+			}
+		})
+	}
+}
+
+func TestConstructEvent_EmptyPayload(t *testing.T) {
+	for name, payload := range map[string][]byte{
+		"nil":   nil,
+		"empty": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newSignedPayload(func(p *SignedPayload) {
+				p.Payload = payload
+			})
+			_, err := ConstructEventIgnoringTolerance(payload, p.Header, p.Secret)
+			if err != ErrEmptyPayload {
+				t.Errorf("expected ErrEmptyPayload for empty payload, got: %v", err)
+			}
+		})
+	}
+}
+
 func TestValidatePayload_NonBlankSecret(t *testing.T) {
 	for name, secret := range map[string]string{
 		"surrounded by ASCII whitespace": " \tsecret\r\n",

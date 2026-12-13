@@ -517,6 +517,42 @@ func TestConstructEvent_EmptySecret(t *testing.T) {
 	}
 }
 
+// An empty payload is always a lost request body, never a signing problem, so
+// it is rejected even when the signature over it is valid.
+func TestValidatePayload_EmptyPayload(t *testing.T) {
+	for name, payload := range map[string][]byte{
+		"nil":   nil,
+		"empty": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newSignedPayload(func(p *SignedPayload) {
+				p.Payload = payload
+			})
+			err := ValidatePayload(payload, p.Header, p.Secret, WithIgnoreTolerance())
+			if err != ErrWebhookEmptyPayload {
+				t.Errorf("expected ErrWebhookEmptyPayload for empty payload, got: %v", err)
+			}
+		})
+	}
+}
+
+func TestConstructEvent_EmptyPayload(t *testing.T) {
+	for name, payload := range map[string][]byte{
+		"nil":   nil,
+		"empty": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newSignedPayload(func(p *SignedPayload) {
+				p.Payload = payload
+			})
+			_, err := ConstructEvent(payload, p.Header, p.Secret, WithIgnoreTolerance())
+			if err != ErrWebhookEmptyPayload {
+				t.Errorf("expected ErrWebhookEmptyPayload for empty payload, got: %v", err)
+			}
+		})
+	}
+}
+
 func TestValidatePayload_NonBlankSecret(t *testing.T) {
 	for name, secret := range map[string]string{
 		"surrounded by ASCII whitespace": " \tsecret\r\n",
