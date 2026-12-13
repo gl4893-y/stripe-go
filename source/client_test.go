@@ -66,6 +66,18 @@ func TestSourceDetach(t *testing.T) {
 	assert.NotNil(t, source)
 }
 
+func TestSourceDetach_NilParams(t *testing.T) {
+	source, err := Detach("src_123", nil)
+	assert.Nil(t, source)
+	assert.EqualError(t, err, "invalid source detach params: Customer needs to be set")
+}
+
+func TestSourceDetach_MissingCustomer(t *testing.T) {
+	source, err := Detach("src_123", &stripe.SourceDetachParams{})
+	assert.Nil(t, source)
+	assert.EqualError(t, err, "invalid source detach params: Customer needs to be set")
+}
+
 func TestSourceSharing(t *testing.T) {
 	params := &stripe.SourceParams{
 		Type:           stripe.String("card"),
